@@ -1,0 +1,39 @@
+name: Build Pokeemerald Expansion GBA
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or commit to build (leave default for current branch)"
+        required: false
+        default: ""
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout requested ref (optional)
+        if: ${{ inputs.ref != '' }}
+        run: |
+          git remote add upstream https://github.com/rh-hideout/pokeemerald-expansion.git || true
+          git fetch upstream --tags
+          git checkout "${{ inputs.ref }}"
+
+      - name: Install ARM build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential binutils-arm-none-eabi gcc-arm-none-eabi libnewlib-arm-none-eabi libpng-dev
+
+      - name: Build pokeemerald.gba
+        run: make -j$(nproc)
+
+      - name: Upload pokeemerald.gba artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pokeemerald-gba
+          path: pokeemerald.gba
