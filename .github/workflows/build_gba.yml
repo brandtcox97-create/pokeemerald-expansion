@@ -1,28 +1,32 @@
 name: Build Pokeemerald Expansion GBA
 
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Branch, tag, or commit to build (leave default for current branch)"
-        required: false
-        default: ""
+        description: "Git tag or branch to build"
+        required: true
+        default: "expansion/1.18.0"
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - name: Checkout requested ref (optional)
-        if: ${{ inputs.ref != '' }}
+      - name: Checkout exact expansion/1.18.0 tag
         run: |
+          TARGET_REF="${{ inputs.ref || 'expansion/1.18.0' }}"
           git remote add upstream https://github.com/rh-hideout/pokeemerald-expansion.git || true
-          git fetch upstream --tags
-          git checkout "${{ inputs.ref }}"
+          git fetch upstream --tags --force
+          git checkout -f "refs/tags/${TARGET_REF}"
+          git describe --tags --exact-match
 
       - name: Install ARM build dependencies
         run: |
@@ -33,7 +37,7 @@ jobs:
         run: make -j$(nproc)
 
       - name: Upload pokeemerald.gba artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: pokeemerald-gba
+          name: pokeemerald-1.18.0-gba
           path: pokeemerald.gba
